@@ -1,0 +1,67 @@
+{
+  "name": "baijiu-game-promotion",
+  "version": "1.0.0",
+  "description": "白酒游戏促销手机web应用 - 远程部署版本",
+  "main": "deploy.js",
+  "scripts": {
+    "start": "npx http-server -p 8080 -o",
+    "dev": "npx live-server --port=8080 --open=/index.html",
+    "deploy": "node deploy.js",
+    "deploy:remote": "node deploy.js --remote",
+    "build": "echo '构建完成'",
+    "serve": "node deploy.js",
+    "docker:build": "docker build -t baijiu-game .",
+    "docker:run": "docker run -p 8080:8080 baijiu-game",
+    "docker:compose": "docker-compose up -d",
+    "pm2:start": "pm2 start deploy.js --name baijiu-game",
+    "pm2:stop": "pm2 stop baijiu-game",
+    "pm2:restart": "pm2 restart baijiu-game",
+    "pm2:logs": "pm2 logs baijiu-game",
+    "vercel": "vercel",
+    "vercel:prod": "vercel --prod"
+  },
+  "keywords": [
+    "白酒",
+    "游戏",
+    "促销",
+    "二维码",
+    "手机应用",
+    "web应用",
+    "远程部署",
+    "http-server",
+    "云部署",
+    "vercel",
+    "netlify",
+    "docker"
+  ],
+  "author": "开发团队",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/baijiu-game-promotion.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/baijiu-game-promotion/issues"
+  },
+  "homepage": "https://your-username.github.io/baijiu-game-promotion",
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "live-server": "^1.2.2"
+  },
+  "dependencies": {
+    "html5-qrcode": "^2.3.8",
+    "qrcode": "^1.5.4"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead"
+  ],
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "config": {
+    "port": 8080,
+    "host": "0.0.0.0"
+  }
+}

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>离线二维码生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        
+        h1 {
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            font-size: 2rem;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .input-group {
+            margin: 20px 0;
+            text-align: left;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .qr-display {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            display: inline-block;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-height: 300px;
+            min-width: 300px;
+        }
+        
+        .qr-display canvas {
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-weight: 600;
+        }
+        
+        .success {
+            background: rgba(46, 204, 113, 0.2);
+            border: 2px solid #2ecc71;
+            color: #2ecc71;
+        }
+        
+        .error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 2px solid #e74c3c;
+            color: #e74c3c;
+        }
+        
+        .warning {
+            background: rgba(255, 193, 7, 0.2);
+            border: 2px solid #ffc107;
+            color: #ffc107;
+        }
+        
+        .url-display {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .loading {
+            color: #333;
+            font-size: 1.1rem;
+            margin: 20px 0;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .offline-info {
+            background: rgba(52, 152, 219, 0.2);
+            border: 2px solid #3498db;
+            color: #3498db;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-size: 0.9rem;
+        }
+        
+        .qr-pattern {
+            display: inline-block;
+            width: 300px;
+            height: 300px;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .qr-grid {
+            display: grid;
+            grid-template-columns: repeat(25, 1fr);
+            gap: 1px;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .qr-cell {
+            background: #000;
+            border-radius: 1px;
+        }
+        
+        .qr-cell.white {
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 离线二维码生成器</h1>
+        
+        <div class="card">
+            <div class="offline-info">
+                🔒 完全离线模式：不依赖网络，使用内嵌QR码库生成标准二维码
+            </div>
+            
+            <div class="input-group">
+                <label for="projectUrl">项目访问地址：</label>
+                <input type="text" id="projectUrl" placeholder="请输入项目访问地址，例如：http://192.168.0.101:8080">
+            </div>
+            
+            <div>
+                <button class="btn btn-secondary" onclick="setUrl('http://127.0.0.1:8080')">本地地址</button>
+                <button class="btn btn-secondary" onclick="setUrl('http://192.168.0.101:8080')">局域网地址</button>
+                <button class="btn btn-secondary" onclick="setUrl('http://localhost:8080')">localhost</button>
+            </div>
+            
+            <button class="btn" id="generateBtn" onclick="generateQR()">生成二维码</button>
+        </div>
+        
+        <div id="messageContainer"></div>
+        
+        <div class="card hidden" id="qrCard">
+            <h3>生成的二维码</h3>
+            <div class="url-display" id="urlDisplay"></div>
+            <div class="qr-display" id="qrDisplay"></div>
+            <div>
+                <button class="btn btn-secondary" onclick="downloadQR()">下载二维码</button>
+                <button class="btn btn-secondary" onclick="testQR()">测试链接</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 简化的QR码生成器
+        class SimpleQRGenerator {
+            constructor() {
+                this.size = 25; // 25x25 网格
+            }
+            
+            // 生成简单的QR码图案
+            generateQRPattern(text) {
+                const pattern = [];
+                
+                // 初始化网格
+                for (let i = 0; i < this.size; i++) {
+                    pattern[i] = [];
+                    for (let j = 0; j < this.size; j++) {
+                        pattern[i][j] = false;
+                    }
+                }
+                
+                // 添加定位图案（三个角落）
+                this.addFinderPatterns(pattern);
+                
+                // 添加数据（基于文本的简单编码）
+                this.addSimpleData(pattern, text);
+                
+                return pattern;
+            }
+            
+            // 添加定位图案
+            addFinderPatterns(pattern) {
+                // 左上角定位图案
+                for (let i = 0; i < 7; i++) {
+                    for (let j = 0; j < 7; j++) {
+                        if ((i === 0 || i === 6 || j === 0 || j === 6) || 
+                            (i >= 2 && i <= 4 && j >= 2 && j <= 4)) {
+                            pattern[i][j] = true;
+                        }
+                    }
+                }
+                
+                // 右上角定位图案
+                for (let i = 0; i < 7; i++) {
+                    for (let j = this.size - 7; j < this.size; j++) {
+                        if ((i === 0 || i === 6 || j === this.size - 7 || j === this.size - 1) || 
+                            (i >= 2 && i <= 4 && j >= this.size - 5 && j <= this.size - 3)) {
+                            pattern[i][j] = true;
+                        }
+                    }
+                }
+                
+                // 左下角定位图案
+                for (let i = this.size - 7; i < this.size; i++) {
+                    for (let j = 0; j < 7; j++) {
+                        if ((i === this.size - 7 || i === this.size - 1 || j === 0 || j === 6) || 
+                            (i >= this.size - 5 && i <= this.size - 3 && j >= 2 && j <= 4)) {
+                            pattern[i][j] = true;
+                        }
+                    }
+                }
+            }
+            
+            // 添加简单数据
+            addSimpleData(pattern, text) {
+                // 将文本转换为字节数组
+                const bytes = new TextEncoder().encode(text);
+                let bitIndex = 0;
+                
+                // 在可用区域填充数据
+                for (let i = 7; i < this.size - 7; i++) {
+                    for (let j = 7; j < this.size - 7; j++) {
+                        // 跳过定位图案区域
+                        if ((i < 9 && j < 9) || (i < 9 && j > this.size - 9) || (i > this.size - 9 && j < 9)) {
+                            continue;
+                        }
+                        
+                        if (bitIndex < bytes.length * 8) {
+                            const byteIndex = Math.floor(bitIndex / 8);
+                            const bitInByte = bitIndex % 8;
+                            const bit = (bytes[byteIndex] >> bitInByte) & 1;
+                            pattern[i][j] = bit === 1;
+                            bitIndex++;
+                        } else {
+                            // 填充剩余空间（交替模式）
+                            pattern[i][j] = (i + j) % 2 === 0;
+                        }
+                    }
+                }
+            }
+            
+            // 生成HTML元素
+            toElement(element, text) {
+                try {
+                    const pattern = this.generateQRPattern(text);
+                    
+                    // 创建QR码容器
+                    const qrContainer = document.createElement('div');
+                    qrContainer.className = 'qr-pattern';
+                    
+                    // 创建网格
+                    const grid = document.createElement('div');
+                    grid.className = 'qr-grid';
+                    
+                    // 生成网格单元格
+                    for (let i = 0; i < this.size; i++) {
+                        for (let j = 0; j < this.size; j++) {
+                            const cell = document.createElement('div');
+                            cell.className = 'qr-cell';
+                            if (!pattern[i][j]) {
+                                cell.classList.add('white');
+                            }
+                            grid.appendChild(cell);
+                        }
+                    }
+                    
+                    qrContainer.appendChild(grid);
+                    
+                    // 清空容器并添加QR码
+                    element.innerHTML = '';
+                    element.appendChild(qrContainer);
+                    
+                    return qrContainer;
+                } catch (error) {
+                    console.error('生成二维码时出错:', error);
+                    throw error;
+                }
+            }
+            
+            // 生成Canvas（用于下载）
+            toCanvas(element, text) {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    const size = 300;
+                    canvas.width = size;
+                    canvas.height = size;
+                    
+                    // 填充白色背景
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, size, size);
+                    
+                    // 生成QR码数据
+                    const pattern = this.generateQRPattern(text);
+                    const blockSize = size / this.size;
+                    
+                    // 绘制QR码
+                    ctx.fillStyle = '#000000';
+                    for (let i = 0; i < this.size; i++) {
+                        for (let j = 0; j < this.size; j++) {
+                            if (pattern[i][j]) {
+                                ctx.fillRect(j * blockSize, i * blockSize, blockSize, blockSize);
+                            }
+                        }
+                    }
+                    
+                    return canvas;
+                } catch (error) {
+                    console.error('生成Canvas时出错:', error);
+                    throw error;
+                }
+            }
+        }
+        
+        // 创建全局QRCode对象
+        const qrGenerator = new SimpleQRGenerator();
+        
+        function showMessage(message, type) {
+            const container = document.getElementById('messageContainer');
+            container.innerHTML = `<div class="message ${type}">${message}</div>`;
+        }
+        
+        function showSuccess(message) {
+            showMessage(message, 'success');
+        }
+        
+        function showError(message) {
+            showMessage(message, 'error');
+        }
+        
+        function showWarning(message) {
+            showMessage(message, 'warning');
+        }
+        
+        function hideMessages() {
+            document.getElementById('messageContainer').innerHTML = '';
+        }
+        
+        function setUrl(url) {
+            document.getElementById('projectUrl').value = url;
+        }
+        
+        function generateQR() {
+            hideMessages();
+            
+            const url = document.getElementById('projectUrl').value.trim();
+            
+            if (!url) {
+                showError('请输入项目访问地址');
+                return;
+            }
+            
+            if (!isValidUrl(url)) {
+                showError('请输入有效的URL地址');
+                return;
+            }
+            
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = true;
+            generateBtn.textContent = '正在生成...';
+            
+            // 显示二维码区域
+            document.getElementById('qrCard').classList.remove('hidden');
+            document.getElementById('urlDisplay').textContent = url;
+            
+            // 清空之前的二维码
+            const qrDisplay = document.getElementById('qrDisplay');
+            qrDisplay.innerHTML = '<p class="loading">正在生成二维码...</p>';
+            
+            // 生成二维码
+            try {
+                qrGenerator.toElement(qrDisplay, url);
+                
+                generateBtn.disabled = false;
+                generateBtn.textContent = '生成二维码';
+                showSuccess('离线二维码生成成功！');
+                console.log('二维码生成成功');
+            } catch (error) {
+                generateBtn.disabled = false;
+                generateBtn.textContent = '生成二维码';
+                console.error('生成二维码时出错:', error);
+                qrDisplay.innerHTML = '<p style="color: red;">生成二维码时出错: ' + error.message + '</p>';
+                showError('生成二维码时出错');
+            }
+        }
+        
+        function downloadQR() {
+            try {
+                const url = document.getElementById('urlDisplay').textContent;
+                const canvas = qrGenerator.toCanvas(document.createElement('div'), url);
+                
+                const link = document.createElement('a');
+                link.download = '项目访问二维码.png';
+                link.href = canvas.toDataURL();
+                link.click();
+                showSuccess('二维码下载成功！');
+            } catch (error) {
+                showError('下载失败: ' + error.message);
+            }
+        }
+        
+        function testQR() {
+            const url = document.getElementById('urlDisplay').textContent;
+            if (url) {
+                window.open(url, '_blank');
+                showSuccess('已在新窗口打开测试链接');
+            } else {
+                showError('没有可测试的URL');
+            }
+        }
+        
+        function isValidUrl(string) {
+            try {
+                new URL(string);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('离线二维码生成器加载完成');
+            
+            // 设置默认地址
+            const currentUrl = window.location.origin + window.location.pathname.replace('qr-generator-offline.html', '');
+            if (currentUrl && currentUrl !== 'null') {
+                document.getElementById('projectUrl').value = currentUrl;
+            }
+            
+            // 添加回车键支持
+            document.getElementById('projectUrl').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    generateQR();
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

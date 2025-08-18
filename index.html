@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>白酒游戏促销</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- 启动页面 -->
+        <div id="startPage" class="page active">
+            <div class="header">
+                <h1><i class="fas fa-wine-bottle"></i> 白酒游戏促销</h1>
+                <p>活跃餐桌气氛，享受游戏乐趣</p>
+            </div>
+            
+            <div class="main-actions">
+                <button class="btn-primary" onclick="showPage('scanPage')">
+                    <i class="fas fa-qrcode"></i> 扫描二维码
+                </button>
+                <button class="btn-secondary" onclick="showPage('gameSelectPage')">
+                    <i class="fas fa-gamepad"></i> 选择游戏
+                </button>
+                <button class="btn-secondary" onclick="showPage('rulesPage')">
+                    <i class="fas fa-book"></i> 游戏规则
+                </button>
+            </div>
+        </div>
+
+        <!-- 扫描页面 -->
+        <div id="scanPage" class="page">
+            <div class="header">
+                <button class="btn-back" onclick="showPage('startPage')">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h2>扫描二维码</h2>
+            </div>
+            
+            <div class="scan-container">
+                <div id="qr-reader"></div>
+                <div class="scan-tips">
+                    <p>将酒瓶上的二维码放入框内进行扫描</p>
+                    <p>扫描成功后自动进入游戏选择</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 游戏选择页面 -->
+        <div id="gameSelectPage" class="page">
+            <div class="header">
+                <button class="btn-back" onclick="showPage('startPage')">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h2>选择游戏</h2>
+            </div>
+            
+                         <div class="game-grid">
+                 <div class="game-card" onclick="selectGame('speedSlide')">
+                     <i class="fas fa-hand-pointer"></i>
+                     <h3>手机屏速滑</h3>
+                     <p>比拼手速和反应能力</p>
+                 </div>
+                 <div class="game-card" onclick="selectGame('dice')">
+                     <i class="fas fa-dice"></i>
+                     <h3>自动投骰子</h3>
+                     <p>比较骰子大小</p>
+                 </div>
+                 <div class="game-card" onclick="selectGame('random')">
+                     <i class="fas fa-random"></i>
+                     <h3>随机游戏</h3>
+                     <p>系统随机选择</p>
+                 </div>
+             </div>
+        </div>
+
+        <!-- 游戏设置页面 -->
+        <div id="gameSetupPage" class="page">
+            <div class="header">
+                <button class="btn-back" onclick="showPage('gameSelectPage')">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h2 id="gameSetupTitle">游戏设置</h2>
+            </div>
+            
+            <div class="setup-container">
+                <div class="setup-section">
+                    <h3>参与者</h3>
+                    <div class="player-list" id="playerList">
+                        <div class="player-item">
+                            <input type="text" placeholder="玩家1姓名" class="player-name">
+                            <button class="btn-remove" onclick="removePlayer(this)">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn-add" onclick="addPlayer()">
+                        <i class="fas fa-plus"></i> 添加玩家
+                    </button>
+                </div>
+                
+                <div class="setup-section">
+                    <h3>游戏规则</h3>
+                    <div class="rule-item">
+                        <label>失败者罚酒量：</label>
+                        <select id="penaltyAmount">
+                            <option value="1">1两</option>
+                            <option value="2">2两</option>
+                            <option value="3">3两</option>
+                        </select>
+                    </div>
+                    <div class="rule-item">
+                        <label>游戏轮数：</label>
+                        <input type="number" id="gameRounds" min="1" max="10" value="3">
+                    </div>
+                </div>
+                
+                <button class="btn-primary btn-start" onclick="startGame()">
+                    <i class="fas fa-play"></i> 开始游戏
+                </button>
+            </div>
+        </div>
+
+        <!-- 游戏页面 -->
+        <div id="gamePage" class="page">
+            <div class="game-header">
+                <div class="game-info">
+                    <h3 id="currentGameName">游戏进行中</h3>
+                    <p>第 <span id="currentRound">1</span> 轮 / 共 <span id="totalRounds">3</span> 轮</p>
+                </div>
+                <button class="btn-exit" onclick="exitGame()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="game-content" id="gameContent">
+                <!-- 游戏内容将动态加载 -->
+            </div>
+            
+            <div class="game-controls">
+                <button class="btn-secondary" onclick="pauseGame()">
+                    <i class="fas fa-pause"></i> 暂停
+                </button>
+                <button class="btn-primary" onclick="nextRound()">
+                    <i class="fas fa-forward"></i> 下一轮
+                </button>
+            </div>
+        </div>
+
+        <!-- 结果页面 -->
+        <div id="resultPage" class="page">
+            <div class="header">
+                <h2>游戏结果</h2>
+            </div>
+            
+            <div class="result-container">
+                <div class="winner-section">
+                    <h3>🏆 获胜者</h3>
+                    <div id="winnerList" class="winner-list">
+                        <!-- 获胜者列表 -->
+                    </div>
+                </div>
+                
+                <div class="loser-section">
+                    <h3>🍺 罚酒名单</h3>
+                    <div id="loserList" class="loser-list">
+                        <!-- 失败者列表 -->
+                    </div>
+                </div>
+                
+                <div class="game-stats">
+                    <h3>游戏统计</h3>
+                    <div id="gameStats" class="stats-grid">
+                        <!-- 游戏统计 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="result-actions">
+                <button class="btn-secondary" onclick="showPage('gameSelectPage')">
+                    <i class="fas fa-redo"></i> 再来一局
+                </button>
+                <button class="btn-primary" onclick="showPage('startPage')">
+                    <i class="fas fa-home"></i> 返回首页
+                </button>
+            </div>
+        </div>
+
+        <!-- 规则页面 -->
+        <div id="rulesPage" class="page">
+            <div class="header">
+                <button class="btn-back" onclick="showPage('startPage')">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h2>游戏规则</h2>
+            </div>
+            
+            <div class="rules-content">
+                <div class="rule-section">
+                    <h3>游戏流程</h3>
+                    <ol>
+                        <li>扫描酒瓶上的二维码</li>
+                        <li>选择游戏类型</li>
+                        <li>添加参与者</li>
+                        <li>设置游戏规则</li>
+                        <li>开始游戏</li>
+                        <li>失败者罚酒</li>
+                    </ol>
+                </div>
+                
+                                 <div class="rule-section">
+                     <h3>游戏类型</h3>
+                     <div class="game-rule">
+                         <h4>手机屏速滑</h4>
+                         <p>在指定时间内快速滑动屏幕，比拼手速和反应能力。</p>
+                     </div>
+                     <div class="game-rule">
+                         <h4>自动投骰子</h4>
+                         <p>系统自动投掷骰子，点数最大者获胜。</p>
+                     </div>
+                 </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="script.js"></script>
+</body>
+</html> 
